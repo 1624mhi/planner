@@ -7,7 +7,7 @@ window.PLANNER_SEED={
    "breakMin": 10,
    "chunkMax": 120,
    "travelMin": 30,
-   "travelWords": "大学,授業,テスト,試験,Exam,Business,数学,lecture,tutorial",
+   "noTravelWords": "会議,meeting,MTG,zoom,オンライン,online,kopi",
    "meals": [
     {
      "name": "朝ごはん",
