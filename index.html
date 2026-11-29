@@ -123,7 +123,7 @@ input[type=checkbox]{width:auto}
 const CATS = ["PTE","授業","課外活動","生活","その他"];
 const DOW = ["日","月","火","水","木","金","土"];
 const PRIO = {1:"高",2:"中",3:"低"};
-const DEFAULT_SETTINGS = {wake:"07:00", sleep:"23:00", breakMin:10, chunkMax:90,
+const DEFAULT_SETTINGS = {wake:"07:00", sleep:"23:00", breakMin:10, chunkMax:90, travelMin:30, travelWords:"大学,授業,テスト,試験,Exam,Business,数学,lecture,tutorial",
   meals:[{name:"朝ごはん",start:"07:15",minutes:30},{name:"昼ごはん",start:"12:30",minutes:60},{name:"夜ごはん",start:"18:30",minutes:45}]};
 
 const S = {date: ymd(new Date()), tab:"day", settings: DEFAULT_SETTINGS, tasks:[], routines:[], checks:{},
@@ -201,12 +201,17 @@ function buildDay(D){
   for(const e of (S.events||[])){
     if(e.allDay){allday.push(e.title);continue}
     busy.push({s:e.s,e:e.e,title:e.title,type:"event"});
+    const tm=+st.travelMin||0, words=String(st.travelWords||"").split(/[,、，]/).map(w=>w.trim().toLowerCase()).filter(Boolean);
+    if(tm>0&&words.some(w=>e.title.toLowerCase().includes(w))){
+      busy.push({s:e.s-tm,e:e.s,title:"大学へ移動（徒歩）",type:"travel"});
+      busy.push({s:e.e,e:e.e+tm,title:"帰りの移動（徒歩）",type:"travel"});
+    }
   }
   const items=itemsForDay(D);
   for(const it of items){ if(it.start){const s=toMin(it.start);busy.push({s,e:s+it.minutes,title:it.title,type:"fixed",item:it})} }
   for(const m of (st.meals||[])){
     const s=toMin(m.start); if(s==null)continue; const e=s+(+m.minutes||30);
-    if(busy.some(b=>b.type==="event"&&b.s<e&&b.e>s))continue;
+    if(busy.some(b=>(b.type==="event"||b.type==="travel")&&b.s<e&&b.e>s))continue;
     busy.push({s,e,title:m.name,type:"meal"});
   }
   busy.sort((a,b)=>a.s-b.s);
@@ -294,7 +299,7 @@ function renderDay(){
     let blk;
     if(row.kind==="busy"&&row.type!=="fixed"){
       blk=h("div",{class:"blk busy"},h("div",{class:"main"},h("div",{class:"ttl",text:row.title}),
-        h("div",{class:"meta",text:row.type==="event"?"カレンダーの予定":"ごはん"})));
+        h("div",{class:"meta",text:row.type==="event"?"カレンダーの予定":row.type==="travel"?"歩きながらポッドキャストにも使える":"ごはん"})));
     }else{
       const it=row.item;
       const partTxt=row.ofParts>1?`（${row.part}/${row.ofParts}）`:"";
@@ -408,7 +413,9 @@ function renderSettings(){
       h("label",null,"起きる時間",h("input",{id:"s-wake",type:"time",value:st.wake})),
       h("label",null,"寝る時間",h("input",{id:"s-sleep",type:"time",value:st.sleep})),
       h("label",null,"休憩（分）",h("input",{id:"s-brk",type:"number",min:0,step:5,value:st.breakMin})),
-      h("label",null,"1回に集中する最大（分）",h("input",{id:"s-chunk",type:"number",min:15,step:5,value:st.chunkMax}))),
+      h("label",null,"1回に集中する最大（分）",h("input",{id:"s-chunk",type:"number",min:15,step:5,value:st.chunkMax})),
+      h("label",null,"大学までの移動（分）",h("input",{id:"s-travel",type:"number",min:0,step:5,value:st.travelMin}))),
+    h("label",null,"大学に行く予定の見分け方（カレンダーの予定名にこの言葉が入っていたら、前後に移動時間を入れる。カンマ区切り）",h("input",{id:"s-words",value:st.travelWords})),
     h("h2",{style:"margin-top:6px",text:"ごはん"}),
     ...(st.meals||[]).map((m,i)=>h("div",{class:"fields"},
       h("label",null,"名前",h("input",{class:"m-name",value:m.name})),
@@ -419,7 +426,7 @@ function renderSettings(){
   f.addEventListener("submit",e=>{e.preventDefault();
     const names=[...f.querySelectorAll(".m-name")],starts=[...f.querySelectorAll(".m-start")],mins=[...f.querySelectorAll(".m-min")];
     const data={wake:f.querySelector("#s-wake").value||"07:00",sleep:f.querySelector("#s-sleep").value||"23:00",
-      breakMin:+f.querySelector("#s-brk").value||0,chunkMax:+f.querySelector("#s-chunk").value||90,
+      breakMin:+f.querySelector("#s-brk").value||0,chunkMax:+f.querySelector("#s-chunk").value||90,travelMin:+f.querySelector("#s-travel").value||0,travelWords:f.querySelector("#s-words").value,
       meals:names.map((n,i)=>({name:n.value||"ごはん",start:starts[i].value,minutes:+mins[i].value||30})).filter(m=>m.start)};
     put("settings","main",data); setStatusNote("保存しました");
   });

@@ -6,6 +6,8 @@ window.PLANNER_SEED={
    "sleep": "23:00",
    "breakMin": 10,
    "chunkMax": 120,
+   "travelMin": 30,
+   "travelWords": "大学,授業,テスト,試験,Exam,Business,数学,lecture,tutorial",
    "meals": [
     {
      "name": "朝ごはん",
